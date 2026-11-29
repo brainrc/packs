@@ -1,0 +1,47 @@
+# Signs every pack in this repo when a release tag is pushed: keyless Sigstore signing from GitHub
+# Actions OIDC (brainrc/brainrc#319), so there are no keys or secrets to store or rotate. For each
+# folder with a pack.toml it signs the four-line statement `brainrc add` rebuilds from the clone it
+# fetches (brainrc docs/packs/pack-index.md#tiers-and-signatures), checks the signature the way
+# `add` does, and uploads the bundles as this run's artifact. The pack index then records each
+# bundle. Docs: https://docs.sigstore.dev/quickstart/quickstart-ci/ (sign-blob, verify-blob) and
+# https://docs.github.com/en/actions/reference/security/oidc (id-token: write, the issuer).
+name: sign
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # lets the job ask GitHub's OIDC provider for the token Sigstore certifies
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@v4.0.0  # TODO: pin to the commit of v4.0.0, as for checkout
+      - name: Sign and check each pack's statement
+        env:
+          IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/sign.yml@${{ github.ref }}
+        run: |
+          set -euo pipefail
+          mkdir -p signatures
+          commit="$(git rev-parse HEAD)"
+          for toml in */pack.toml; do
+            name="${toml%/pack.toml}"
+            grep -qx "name = \"$name\"" "$toml" || { echo "::error::$toml: name isn't \"$name\""; exit 1; }
+            tree="$(git rev-parse "HEAD:$name")"
+            printf 'brainrc-pack v1\npack %s\ncommit %s\ntree %s\n' "$name" "$commit" "$tree" > "signatures/$name.txt"
+            # --yes agrees to Sigstore's terms of use for the signature it records in the public log.
+            cosign sign-blob "signatures/$name.txt" --bundle "signatures/$name.sigstore.json" --yes
+            cosign verify-blob "signatures/$name.txt" --bundle "signatures/$name.sigstore.json" \
+              --certificate-identity "$IDENTITY" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signatures-${{ github.ref_name }}
+          path: signatures/
+          if-no-files-found: error

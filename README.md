@@ -51,6 +51,19 @@ the same files.
 
 CI runs brainrc's `validate-pack` action on every folder.
 
+## Signatures
+
+Each release tag (`v*`) runs [`.github/workflows/sign.yml`](.github/workflows/sign.yml), which
+signs every pack keyless with [Sigstore](https://docs.sigstore.dev/quickstart/quickstart-ci/) from
+GitHub Actions OIDC: no keys or secrets. It signs the statement brainrc's `brainrc add` rebuilds
+(the pack's name, the tag's commit and the pack folder's git tree) and uploads one
+`<folder>.sigstore.json` bundle per pack as the run's artifact; the pack index records them. `add`
+checks each one with `cosign verify-blob` against
+`https://github.com/brainrc/packs/.github/workflows/sign.yml@refs/tags/<tag>` and the issuer
+`https://token.actions.githubusercontent.com`
+([tiers and signatures](https://github.com/brainrc/brainrc/blob/main/docs/packs/pack-index.md#tiers-and-signatures)).
+A pack's folder name must equal its `pack.toml` `name`, or the run fails.
+
 ## License
 
 MIT, as brainrc.
