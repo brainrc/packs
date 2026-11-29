@@ -63,6 +63,8 @@ checks each one with `cosign verify-blob` against
 `https://token.actions.githubusercontent.com`
 ([tiers and signatures](https://github.com/brainrc/brainrc/blob/main/docs/packs/pack-index.md#tiers-and-signatures)).
 A pack's folder name must equal its `pack.toml` `name`, or the run fails.
+Signing doesn't wait for CI, so tag a commit whose checks passed. The artifact expires with the
+repo's artifact retention (90 days by default), so copy the bundles into the index before then.
 
 ## License
 

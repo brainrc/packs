@@ -31,8 +31,9 @@ jobs:
           commit="$(git rev-parse HEAD)"
           for toml in */pack.toml; do
             name="${toml%/pack.toml}"
-            grep -qx "name = \"$name\"" "$toml" || { echo "::error::$toml: name isn't \"$name\""; exit 1; }
-            tree="$(git rev-parse "HEAD:$name")"
+            grep -qxF "name = \"$name\"" "$toml" || { echo "::error::$toml: name isn't \"$name\""; exit 1; }
+            tree="$(git rev-parse --verify "HEAD:$name")"
+            [ "$(git cat-file -t "$tree")" = tree ] || { echo "::error::$name isn't a folder in git"; exit 1; }
             printf 'brainrc-pack v1\npack %s\ncommit %s\ntree %s\n' "$name" "$commit" "$tree" > "signatures/$name.txt"
             # --yes agrees to Sigstore's terms of use for the signature it records in the public log.
             cosign sign-blob "signatures/$name.txt" --bundle "signatures/$name.sigstore.json" --yes
