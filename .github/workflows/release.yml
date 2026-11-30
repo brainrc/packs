@@ -1,0 +1,40 @@
+# Cuts a release from the Actions tab: Run workflow on main with a version such as v0.2.0. It
+# tags main's current commit, then starts sign.yml on that tag. A tag pushed with GITHUB_TOKEN
+# triggers no other workflow, but a workflow_dispatch event does, so the signing run is started
+# that way, on the tag, and its certificate names sign.yml@refs/tags/<version> as brainrc add
+# expects. Docs: https://docs.github.com/en/actions/concepts/security/github_token (events from
+# GITHUB_TOKEN), https://docs.github.com/en/rest/actions/workflows (workflow dispatch, a tag as
+# `ref`), https://docs.sigstore.dev/certificate_authority/oidc-in-fulcio/ (job_workflow_ref is
+# the certificate's SAN).
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag to create, as vMAJOR.MINOR.PATCH (for example v0.2.0)"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write  # create the tag
+      actions: write   # start sign.yml on it
+    steps:
+      - name: Tag main and start signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must look like v0.2.0"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" >/dev/null 2>&1; then
+            echo "::error::tag $VERSION already exists"; exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA" >/dev/null
+          echo "Tagged $GITHUB_SHA as $VERSION"
+          gh workflow run sign.yml --repo "$GITHUB_REPOSITORY" --ref "$VERSION"
+          echo "Started sign.yml on $VERSION: see the sign workflow's runs"

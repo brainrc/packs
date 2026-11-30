@@ -9,6 +9,8 @@ name: sign
 on:
   push:
     tags: ["v*"]
+  # release.yml starts it on the new tag: a tag pushed with GITHUB_TOKEN triggers no push run.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -17,6 +19,8 @@ jobs:
     permissions:
       contents: read
       id-token: write  # lets the job ask GitHub's OIDC provider for the token Sigstore certifies
+    # The certificate names this workflow at github.ref; brainrc add accepts only a release tag.
+    if: startsWith(github.ref, 'refs/tags/v')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

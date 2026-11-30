@@ -53,6 +53,10 @@ CI runs brainrc's `validate-pack` action on every folder.
 
 ## Signatures
 
+To release, open **Actions > release > Run workflow**, keep the branch on `main`, and enter the
+version (`v0.2.0`). [`release.yml`](.github/workflows/release.yml) tags main's current commit
+and starts the signing run on that tag. Pushing a `v*` tag yourself signs it too.
+
 Each release tag (`v*`) runs [`.github/workflows/sign.yml`](.github/workflows/sign.yml), which
 signs every pack keyless with [Sigstore](https://docs.sigstore.dev/quickstart/quickstart-ci/) from
 GitHub Actions OIDC: no keys or secrets. It signs the statement brainrc's `brainrc add` rebuilds
