@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: sigstore/cosign-installer@v4.0.0  # TODO: pin to the commit of v4.0.0, as for checkout
+      - uses: sigstore/cosign-installer@v4.0.0  # pinned by release tag, by the owner's choice
       - name: Sign and check each pack's statement
         env:
           IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/sign.yml@${{ github.ref }}
