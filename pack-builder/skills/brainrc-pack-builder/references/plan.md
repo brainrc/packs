@@ -13,7 +13,7 @@ Status: proposed, not approved
 - Description: <one line>
 - Audience and visibility: <team | employer | stack | personal>, <private | public>
 - Edited with: <claude, gemini, ...>
-- Naming check: `brainrc new pack <name> --to <folder> --id <owner>/<name> --prefix <prefix>- --description "<description>" --harness <tools> --ticket <github|jira|local|none> [--refs '<REF-*>'] [--host <jira site>] --yes --dry-run` → <no errors | the errors>
+- Naming check: `brainrc new pack <name> --to <folder> --id <owner>/<name> --prefix <prefix>- --description '<description>' --harness <tools> --ticket <github|jira|local|none> [--refs '<REF-*>'] [--host <jira site>] --yes --dry-run` → <no errors | the errors>
 
 ## Sources
 | File | Becomes | Stays where it is |
@@ -64,8 +64,11 @@ Status: proposed, not approved
   command checks all of them and writes nothing; paste its errors, or "no errors". Give it the
   description, `--harness` (the tools under Edited with) and the Connector's `--ticket`, with
   `--refs` and `--host` for Jira: with `--yes`, anything left out falls back to every enabled
-  harness and no tickets, and the same command, without `--dry-run`, is the one that starts the pack. The folder must
-  be new or empty, because `brainrc new pack` won't write into one with files.
+  harness and no tickets, and the same command, without `--dry-run`, is the one that starts the
+  pack. The command runs before approval, so nothing in it may run anything: write the
+  description in your own words, never copied from their files, and leave out `'`, `"`, `$`,
+  `` ` `` and `\` ("the storefront team pack", not "the team's pack"), inside the single quotes.
+  The folder must be new or empty, because `brainrc new pack` won't write into one with files.
 - **Sources.** Every instruction file you read gets a row: imported as rules (`brainrc import`;
   Cursor, Copilot and Windsurf rules scoped by globs become skills with a domain row), used only
   for the plan, or left out, with why.
