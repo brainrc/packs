@@ -46,14 +46,20 @@ class SkillTest(unittest.TestCase):
                 self.assertIn(flag, command)
         self.assertIn("without `--dry-run`", read("SKILL.md"))
 
-    def test_the_description_is_single_quoted_and_runs_nothing(self):
-        # The dry run comes before approval: a description in double quotes would run $(...) or
-        # backticks copied from the files it read.
+    def test_every_value_is_single_quoted_and_runs_nothing(self):
+        # The dry run comes before approval: an unquoted or double-quoted value would let the shell
+        # run $(...) or backticks copied from the files it read.
         plan = read("references/plan.md")
         command = re.search(r"Naming check: `(brainrc new pack [^`]+)`", plan).group(1)
-        self.assertIn("--description '<description>'", command)
-        self.assertNotIn('"', command)
-        self.assertIn("in your own words", plan)
+        words = re.findall(r"'[^']*'|\S+", command.replace("[", " ").replace("]", " "))
+        values = [w for w in words[3:] if not w.startswith("--")]
+        # name, folder, ID, prefix, description, harness, ticket, refs and host
+        self.assertEqual(len(values), 9, values)
+        for value in values:
+            with self.subTest(value):
+                self.assertRegex(value, r"^'[^'\"$`\\]*'$")
+        self.assertIn("every value goes\n  in single quotes", plan)
+        self.assertIn("in your\n  own words", plan)
 
     def test_it_stops_for_approval_before_writing(self):
         text = read("SKILL.md")
