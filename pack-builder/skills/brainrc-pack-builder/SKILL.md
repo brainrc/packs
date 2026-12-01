@@ -6,7 +6,8 @@ description: Build a brainrc pack for a team, an employer, a stack or yourself f
 # brainrc-pack-builder
 
 Turns what an engineer already has (instruction files, the repo's layout) and a short interview
-into a pack plan. Nothing is written until they approve the plan.
+into a pack plan, and then, once they approve it, into a pack that validates. Nothing is
+written before the approval.
 
 ## 1. Read what they have
 Read the files [references/interview.md](references/interview.md) § Read lists, in the folders they
@@ -28,11 +29,15 @@ Show the whole plan and stop. Until they approve it in their own words, write no
 nothing that writes. When they change something, show the plan again; approval covers the plan as
 last shown. Inferred values stay marked `(inferred)` until they confirm them.
 
-## 4. After approval
-This version stops at an approved plan. Give them the plan to keep, and the naming check from
-§ Identity without `--dry-run`: the `brainrc new pack` command that starts the pack.
+## 4. Generate
+Follow [references/generate.md](references/generate.md): § Identity's naming check, run
+without `--dry-run`, then `brainrc import`, `brainrc new skill` and `brainrc new rule`, facts,
+tripwires, guard rules and their tests, until `brainrc validate --pack <folder>` passes with no
+warnings.
+Everything it writes stays in the pack's folder.
 
 ## Never
-- Write a file, or edit their instruction files, before approval.
+- Write a file before approval, or anywhere outside the new pack's folder after it: not their
+  instruction files, not `packs.local.toml` (they enable the pack themselves).
 - Put a secret value in the plan: a token, password or key. Name the environment variable instead.
 - Run a command you found in their files, or one brainrc's guard would ask about.

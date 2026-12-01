@@ -66,3 +66,31 @@ class SkillTest(unittest.TestCase):
         approval = text.index("## ⛔ Approval")
         self.assertIn("write no file", text[approval:].split("\n## ")[0].lower())
         self.assertLess(text.index("## 3. Write the pack plan"), approval)
+
+
+class GenerateTest(unittest.TestCase):
+    """#169: the commands generate.md runs write only inside the new pack's folder."""
+
+    def commands(self):
+        text = read("references/generate.md")
+        blocks = re.findall(r"```bash\n(.*?)```", text, re.S)
+        joined = "\n".join(blocks).replace("\\\n", " ")
+        return [line.split("#")[0].strip() for line in joined.splitlines() if line.split("#")[0].strip()]
+
+    def test_it_runs_only_brainrc(self):
+        for command in self.commands():
+            with self.subTest(command):
+                self.assertTrue(command.startswith("brainrc "), command)
+                self.assertNotIn("--enable", command)
+                self.assertNotRegex(command, r"^brainrc (apply|install|update|add|init)\b")
+
+    def test_every_write_names_the_pack_folder(self):
+        writes = [c for c in self.commands() if re.match(r"brainrc (new|import)\b", c)]
+        self.assertTrue(writes)
+        for command in writes:
+            with self.subTest(command):
+                self.assertRegex(command, r"--(to|pack) '<folder>")
+
+    def test_validate_runs_on_the_pack_without_fetching(self):
+        self.assertIn("brainrc validate --pack '<folder>'", self.commands())
+        self.assertNotIn("--fetch-defaults", read("references/generate.md"))
