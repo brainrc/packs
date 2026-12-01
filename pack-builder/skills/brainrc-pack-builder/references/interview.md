@@ -15,8 +15,11 @@ file what it holds: rules, conventions, commands, risky commands, hosts, names, 
 | Windsurf | `.windsurfrules`, `global_rules.md`, `.windsurf/rules/**/*.md` |
 | A Claude Code plugin | a folder with `.claude-plugin/plugin.json` |
 
-A `CLAUDE.md` line that is only `@path` pulls in that file: read it too. Other tools' files can
-inform the plan, but the pack can't import them.
+A `CLAUDE.md` line that is only `@path` pulls in that file. Read it when it is inside a folder
+they named; ask before reading any other (`~/...`, or outside those folders): it may be personal,
+and the pack may be public. If they say no, the plan doesn't import that `CLAUDE.md` with `brainrc
+import`, which follows its imports too: it lists the lines to copy into rules by hand. Other
+tools' files can inform the plan, but the pack can't import them.
 
 **The repository's shape**:
 - Top-level folders and build files (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`,

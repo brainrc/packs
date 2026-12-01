@@ -36,6 +36,16 @@ class SkillTest(unittest.TestCase):
             with self.subTest(section):
                 self.assertIn(f"- **{section.split(' (')[0]}.**", rules)
 
+    def test_the_naming_check_builds_the_whole_pack(self):
+        # With --yes, a flag left out falls back to every enabled harness and no tickets, and step 4
+        # hands this command over, without --dry-run, to start the pack.
+        command = re.search(r"Naming check: `(brainrc new pack [^`]+)`", read("references/plan.md")).group(1)
+        for flag in ("--to", "--id", "--prefix", "--description", "--harness", "--ticket", "--refs", "--host",
+                     "--yes", "--dry-run"):
+            with self.subTest(flag):
+                self.assertIn(flag, command)
+        self.assertIn("without `--dry-run`", read("SKILL.md"))
+
     def test_it_stops_for_approval_before_writing(self):
         text = read("SKILL.md")
         approval = text.index("## ⛔ Approval")

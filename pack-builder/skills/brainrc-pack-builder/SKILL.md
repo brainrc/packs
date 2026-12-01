@@ -29,8 +29,8 @@ nothing that writes. When they change something, show the plan again; approval c
 last shown. Inferred values stay marked `(inferred)` until they confirm them.
 
 ## 4. After approval
-This version stops at an approved plan. Give them the plan to keep, and the `brainrc new pack`
-command from § Identity that starts the pack.
+This version stops at an approved plan. Give them the plan to keep, and the naming check from
+§ Identity without `--dry-run`: the `brainrc new pack` command that starts the pack.
 
 ## Never
 - Write a file, or edit their instruction files, before approval.

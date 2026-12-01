@@ -13,7 +13,7 @@ Status: proposed, not approved
 - Description: <one line>
 - Audience and visibility: <team | employer | stack | personal>, <private | public>
 - Edited with: <claude, gemini, ...>
-- Naming check: `brainrc new pack <name> --to <folder> --id <owner>/<name> --prefix <prefix>- --yes --dry-run` → <no errors | the errors>
+- Naming check: `brainrc new pack <name> --to <folder> --id <owner>/<name> --prefix <prefix>- --description "<description>" --harness <tools> --ticket <github|jira|local|none> [--refs '<REF-*>'] [--host <jira site>] --yes --dry-run` → <no errors | the errors>
 
 ## Sources
 | File | Becomes | Stays where it is |
@@ -61,7 +61,10 @@ Status: proposed, not approved
   `brainrc-` and `brainrc/` are reserved; a published prefix starts with the owner's handle; no
   vendor names (`aws`, `github`, `openai` and the like); nothing one or two edits from an official
   name; lowercase letters, digits and hyphens; a prefix of 2 to 24 characters. The `--dry-run`
-  command checks all of them and writes nothing; paste its errors, or "no errors". The folder must
+  command checks all of them and writes nothing; paste its errors, or "no errors". Give it the
+  description, `--harness` (the tools under Edited with) and the Connector's `--ticket`, with
+  `--refs` and `--host` for Jira: with `--yes`, anything left out falls back to every enabled
+  harness and no tickets, and the same command, without `--dry-run`, is the one that starts the pack. The folder must
   be new or empty, because `brainrc new pack` won't write into one with files.
 - **Sources.** Every instruction file you read gets a row: imported as rules (`brainrc import`;
   Cursor, Copilot and Windsurf rules scoped by globs become skills with a domain row), used only
