@@ -1,0 +1,12 @@
+# Requests and the skills a model should load (expect) or must not load (forbid).
+# brainrc merges this file into `scripts/evals.py triggers` when the pack is enabled.
+
+[[case]]
+prompt = "Turn our team's CLAUDE.md and Cursor rules into a brainrc pack we can share."
+expect = ["brainrc-pack-builder"]
+forbid = []
+
+[[case]]
+prompt = "Add a rule to the CLAUDE.md in this repo saying we use pnpm, not npm."
+expect = []
+forbid = ["brainrc-pack-builder"]

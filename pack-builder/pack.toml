@@ -1,0 +1,9 @@
+#:schema https://raw.githubusercontent.com/brainrc/brainrc/main/docs/schemas/pack.toml.schema.json
+# brainrc/pack-builder, an official pack: build a brainrc pack from an interview. See README.md.
+name = "pack-builder"
+prefix = "brainrc-"
+id = "brainrc/pack-builder"
+description = "build a brainrc pack from what you have and a short interview"
+requires_api = "^1.2"  # the plans it writes use dated facts (1.1) and [[claims]] (1.2)
+max_always_tokens = 150  # rules and descriptions every session loads
+test = "tests"  # tests that `brainrc validate --pack` runs

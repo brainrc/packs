@@ -1,0 +1,67 @@
+# brainrc/pack-builder
+
+Build a brainrc pack of your own from what you already have: it reads your `CLAUDE.md`,
+`AGENTS.md`, Cursor, Copilot and Windsurf rules and your repository's layout, asks what they
+don't say (stack, ticket system, gates, risky commands), and writes a pack plan for you to
+approve before any file is written.
+
+An official [brainrc](https://github.com/brainrc/brainrc) pack: one folder of
+[brainrc/packs](https://github.com/brainrc/packs). brainrc installs its skills into every
+AI coding tool it manages. It is not a default pack: nothing changes until you enable it.
+
+## Use it
+
+Add it to brainrc's `packs.local.toml`, then run `brainrc apply`. Installing from a folder
+of a repo (`subdir`) needs a brainrc release that includes
+[#121](https://github.com/brainrc/brainrc/issues/121) (0.8.32 or later). This pack needs pack API
+1.2 (`requires_api = "^1.2"`) and a brainrc release that lists `brainrc/pack-builder` as an
+official pack: the first release after 0.8.49.
+
+```toml
+# packs.local.toml
+[pack-builder]
+git = "https://github.com/brainrc/packs.git"
+ref = "<a tag of brainrc/packs>"
+subdir = "pack-builder"
+```
+
+Then ask your agent to build a pack, for example "turn our CLAUDE.md into a brainrc pack for the
+team". It works beside Gatework, brainrc's default pack: none of its skills share a name with
+Gatework's.
+
+## What's in it
+
+| Skill | What it's for |
+|---|---|
+| [`brainrc-pack-builder`](skills/brainrc-pack-builder/SKILL.md) | Build a brainrc pack for a team, an employer, a stack or yourself from the instruction files you already have and a short interview, with a pack plan to approve first. Use when asked to create, generate or set up a brainrc pack, or to turn CLAUDE.md, AGENTS.md or Cursor rules into one. |
+
+The plan covers the pack's name and prefix (checked against brainrc's
+[naming rules](https://github.com/brainrc/brainrc/blob/main/docs/packs.md#naming)), the files it
+imports, its rules, domain rows, dated [facts](https://github.com/brainrc/brainrc/blob/main/docs/packs.md#facts)
+topics, tripwires, [guard rules](https://github.com/brainrc/brainrc/blob/main/docs/packs.md#guard-rules),
+ticket connector, scope and gates. Every section is filled or marked not applicable, and the skill
+stops for your approval before it writes a file.
+
+## Cost and permissions
+
+Every session loads about 72 tokens from this pack: its rules and skill descriptions
+(`brainrc tokens` shows the same count). A skill's body loads only when it's used.
+
+It adds no hooks, MCP servers, tool grants or network domains
+([permissions.toml](permissions.toml)).
+
+## Evals
+
+[evals/triggers.toml](evals/triggers.toml) has 2 requests: each skill gets one that
+should load it and a near miss that shouldn't. brainrc merges them into
+`python3 scripts/evals.py triggers` when the pack is enabled. That check needs a model, and
+nothing here calls one in CI, so the delta with and without this pack is **unmeasured**.
+
+## Sources
+
+The plan follows brainrc's own pack reference
+([docs/packs.md](https://github.com/brainrc/brainrc/blob/main/docs/packs.md)) and reads only the
+files brainrc's importers read ([import](https://github.com/brainrc/brainrc/blob/main/docs/packs/import.md)).
+
+Issues: [#122](https://github.com/brainrc/brainrc/issues/122), this part
+[#168](https://github.com/brainrc/brainrc/issues/168).
