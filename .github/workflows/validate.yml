@@ -41,8 +41,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # A commit of brainrc/brainrc#406 (the brainrc/pack-builder ID) until its release tag exists.
-      - uses: brainrc/brainrc/.github/actions/validate-pack@5df2085cf2e0235089cc982be4d8b919411f825b
+      - uses: brainrc/brainrc/.github/actions/validate-pack@v0.8.50
         with:
           path: ${{ matrix.pack }}
           default-packs: ${{ matrix.default-packs }}
