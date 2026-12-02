@@ -13,6 +13,11 @@ def read(rel: str) -> str:
     return (SKILL / rel).read_text(encoding="utf-8")
 
 
+def flat(text: str) -> str:
+    """The text with every run of whitespace as one space, so rewrapping a line keeps a phrase."""
+    return " ".join(text.split())
+
+
 class SkillTest(unittest.TestCase):
     def test_skill_md_stays_thin(self):
         # Its body loads whenever the skill does; the detail lives in references/.
@@ -44,7 +49,7 @@ class SkillTest(unittest.TestCase):
                      "--yes", "--dry-run"):
             with self.subTest(flag):
                 self.assertIn(flag, command)
-        self.assertIn("without `--dry-run`", read("SKILL.md"))
+        self.assertIn("without `--dry-run`", flat(read("SKILL.md")))
 
     def test_every_value_is_single_quoted_and_runs_nothing(self):
         # The dry run comes before approval: an unquoted or double-quoted value would let the shell
@@ -58,8 +63,8 @@ class SkillTest(unittest.TestCase):
         for value in values:
             with self.subTest(value):
                 self.assertRegex(value, r"^'[^'\"$`\\]*'$")
-        self.assertIn("every value goes\n  in single quotes", plan)
-        self.assertIn("in your\n  own words", plan)
+        self.assertIn("every value goes in single quotes", flat(plan))
+        self.assertIn("in your own words", flat(plan))
 
     def test_it_stops_for_approval_before_writing(self):
         text = read("SKILL.md")
