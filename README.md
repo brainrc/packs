@@ -57,10 +57,12 @@ CI runs brainrc's `validate-pack` action on every folder.
 Every merge to `main` that carries a [`changelog.d/`](changelog.d/) fragment releases, as brainrc
 and Gatework do: [`release.yml`](.github/workflows/release.yml) folds the fragments into
 [`CHANGELOG.md`](CHANGELOG.md), bumps `VERSION` by the largest `bump`, tags `v<VERSION>`, makes
-the GitHub Release and starts the signing run on that tag. A merge with no fragment releases
-nothing. If a run fails partway, **Actions > release > Run workflow** on `main` finishes it; every
-step skips what's already done. If `main` is protected, let GitHub Actions push to it, or the
-release commit and tag can't land. Pushing a `v*` tag yourself signs it too.
+the GitHub Release and starts the signing run on that tag. It calls
+[`validate.yml`](.github/workflows/validate.yml) first, so a commit where any pack fails isn't
+tagged or signed. A merge with no fragment releases nothing. If a run fails partway, including its
+signing run, **Actions > release > Run workflow** on `main` finishes it; every step skips what's
+already done. If `main` is protected, let GitHub Actions push to it, or the release commit and tag
+can't land. Pushing a `v*` tag yourself signs it too.
 
 ## Signatures
 

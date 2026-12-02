@@ -31,6 +31,17 @@ class RepoTest(unittest.TestCase):
         self.assertIn("python3 scripts/packs.py release", text)
         self.assertIn("gh workflow run sign.yml", text)
 
+    def test_release_tags_only_what_validate_passed(self):
+        release = (ROOT / ".github/workflows/release.yml").read_text()
+        self.assertIn("uses: ./.github/workflows/validate.yml", release)
+        self.assertIn("needs: validate", release)
+        self.assertIn('[ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]', release)
+        self.assertIn("workflow_call:", (ROOT / ".github/workflows/validate.yml").read_text())
+
+    def test_a_failed_signing_run_is_started_again(self):
+        release = (ROOT / ".github/workflows/release.yml").read_text()
+        self.assertIn('select(.status != "completed" or .conclusion == "success")', release)
+
 
 class ReleaseTest(unittest.TestCase):
     def setUp(self):

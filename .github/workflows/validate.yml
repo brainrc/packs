@@ -2,10 +2,12 @@
 # with brainrc's validate-pack action, and the release tooling (scripts/packs.py and tests/). A
 # pack listed in .github/core-only is checked against core alone; the rest are checked beside the
 # default packs (Gatework) that core pins. Move the pin when you test against a newer core.
+# release.yml calls it too (workflow_call), so nothing is tagged or signed unless it passes.
 name: validate
 on:
   push:
   pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:

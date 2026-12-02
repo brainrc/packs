@@ -1,8 +1,12 @@
-# On every merge to main, as brainrc and Gatework do: fold changelog.d/ fragments into CHANGELOG.md,
-# bump VERSION, commit, and tag v<VERSION>. With no fragments, just tag VERSION if the tag is
-# missing, so a merge without a fragment releases nothing new. Then create the GitHub Release for
-# v<VERSION> if there isn't one yet, and start sign.yml on the tag if it has no signing run yet.
+# On every merge to main, as brainrc and Gatework do: validate every pack (validate.yml, called
+# here), then fold changelog.d/ fragments into CHANGELOG.md, bump VERSION, commit, and tag
+# v<VERSION>. With no fragments, just tag VERSION if the tag is missing, so a merge without a
+# fragment releases nothing new. Then create the GitHub Release for v<VERSION> if there isn't one
+# yet, and start sign.yml on the tag unless it has a signing run that succeeded or is still going.
 # Every step is safe to re-run: Run workflow on main from the Actions tab is the fallback.
+#
+# The release job tags only the commit validate checked: if main has moved on since, it stops,
+# and the run for the newer commit releases both.
 #
 # A tag pushed with GITHUB_TOKEN triggers no other workflow, and neither does the release commit,
 # but a workflow_dispatch event does, so the signing run is started that way, on the tag, and its
@@ -23,7 +27,13 @@ concurrency:
   group: release
   cancel-in-progress: false
 jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/validate.yml
   release:
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: github.ref == 'refs/heads/main'
@@ -35,14 +45,26 @@ jobs:
         with:
           ref: main # the tip, so a queued run sees the previous run's release commit
           fetch-depth: 0
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - name: Release only the commit validate checked
+        id: tip
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::main moved on from ${GITHUB_SHA} to $(git rev-parse HEAD); its own run releases it"
+          fi
+      - if: steps.tip.outputs.current == 'true'
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
       - name: Fold fragments
+        if: steps.tip.outputs.current == 'true'
         run: |
           python3 scripts/packs.py release
           python3 scripts/packs.py check
       - name: Commit, tag, and push
+        if: steps.tip.outputs.current == 'true'
         run: |
           version="$(cat VERSION)"
           git config user.name "github-actions[bot]"
@@ -59,6 +81,7 @@ jobs:
             git push --atomic origin HEAD:main "v${version}"
           fi
       - name: GitHub Release
+        if: steps.tip.outputs.current == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -70,13 +93,16 @@ jobs:
             gh release create "v${version}" --verify-tag --title "v${version}" --notes-file "$RUNNER_TEMP/notes.md"
           fi
       - name: Start signing on the tag
+        if: steps.tip.outputs.current == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version="$(cat VERSION)"
-          runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow sign.yml --branch "v${version}" --json databaseId --jq length)"
+          # A failed or cancelled signing run doesn't count, so a manual run of this workflow redoes it.
+          runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow sign.yml --branch "v${version}" --limit 100 \
+            --json status,conclusion --jq '[.[] | select(.status != "completed" or .conclusion == "success")] | length')"
           if [ "$runs" -gt 0 ]; then
-            echo "v${version} already has a signing run"
+            echo "v${version} already has a signing run that succeeded or is still going"
           else
             gh workflow run sign.yml --repo "$GITHUB_REPOSITORY" --ref "v${version}"
             echo "Started sign.yml on v${version}: see the sign workflow's runs"
