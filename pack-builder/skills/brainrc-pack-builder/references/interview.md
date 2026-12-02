@@ -28,6 +28,10 @@ tools' files can inform the plan, but the pack can't import them.
 - `git remote -v`: the remotes, for the pack's scope.
 - `brainrc.toml` and `packs.local.toml`, if there are any: the packs already enabled, so the new
   pack doesn't repeat one.
+- Gatework's state, for the plan's Identity: `off` when `packs.local.toml` sets `enabled = false`
+  under `[gatework]`; otherwise it's on, and `brainrc status`, which writes nothing, prints a
+  `FETCH` line for `gatework` while it isn't fetched yet (or is due an update): record that as
+  `on, not fetched yet`.
 
 Read no file that holds secrets (`.env`, credentials, keys), even when an instruction file points
 at it: the plan names such files, it never quotes them.

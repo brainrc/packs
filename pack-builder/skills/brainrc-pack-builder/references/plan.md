@@ -7,12 +7,15 @@ rules each section must meet follow the template.
 ```markdown
 # Pack plan: <name>
 Status: proposed, not approved
+Approving writes the pack into <folder> with `brainrc new pack`, `import`, `new rule`, `new skill`,
+`audit-facts --list` and `validate --pack` (which runs the pack's tests), and changes nothing else.
 
 ## Identity
 - Name: <name> · Prefix: <prefix>- · ID: <owner>/<name> · Folder: <where it will be written>
 - Description: <one line>
 - Audience and visibility: <team | employer | stack | personal>, <private | public>
 - Edited with: <claude, gemini, ...>
+- Gatework: <on | off | on, not fetched yet>
 - Naming check: `brainrc new pack '<name>' --to '<folder>' --id '<owner>/<name>' --prefix '<prefix>-' --description '<description>' --harness '<tools>' --ticket '<github|jira|local|none>' [--refs '<REF-*>'] [--host '<jira site>'] --yes --dry-run` → <no errors | the errors>
 
 ## Sources
@@ -69,6 +72,10 @@ Status: proposed, not approved
   in single quotes, and none holds `'`, `"`, `$`, `` ` `` or `\`. Write the description in your
   own words, never copied from their files ("the storefront team pack", not "the team's pack").
   The folder must be new or empty, because `brainrc new pack` won't write into one with files.
+  Gatework reads the Connector, Domain rows and Gates. While it's on but not fetched yet,
+  `validate` can't check those, so the plan isn't ready: ask them to run `brainrc apply`
+  themselves, then read its state again. With it off, keep those sections if they want them for
+  later, and say that `validate` will warn that no enabled pack reads them.
 - **Sources.** Every instruction file you read gets a row: imported as rules (`brainrc import`;
   Cursor, Copilot and Windsurf rules scoped by globs become skills with a domain row), used only
   for the plan, or left out, with why.

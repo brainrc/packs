@@ -13,6 +13,11 @@ def read(rel: str) -> str:
     return (SKILL / rel).read_text(encoding="utf-8")
 
 
+def flat(text: str) -> str:
+    """The text with every run of whitespace as one space, so rewrapping a line keeps a phrase."""
+    return " ".join(text.split())
+
+
 class SkillTest(unittest.TestCase):
     def test_skill_md_stays_thin(self):
         # Its body loads whenever the skill does; the detail lives in references/.
@@ -44,7 +49,7 @@ class SkillTest(unittest.TestCase):
                      "--yes", "--dry-run"):
             with self.subTest(flag):
                 self.assertIn(flag, command)
-        self.assertIn("without `--dry-run`", read("SKILL.md"))
+        self.assertIn("without `--dry-run`", flat(read("SKILL.md")))
 
     def test_every_value_is_single_quoted_and_runs_nothing(self):
         # The dry run comes before approval: an unquoted or double-quoted value would let the shell
@@ -58,11 +63,53 @@ class SkillTest(unittest.TestCase):
         for value in values:
             with self.subTest(value):
                 self.assertRegex(value, r"^'[^'\"$`\\]*'$")
-        self.assertIn("every value goes\n  in single quotes", plan)
-        self.assertIn("in your\n  own words", plan)
+        self.assertIn("every value goes in single quotes", flat(plan))
+        self.assertIn("in your own words", flat(plan))
 
     def test_it_stops_for_approval_before_writing(self):
         text = read("SKILL.md")
         approval = text.index("## ⛔ Approval")
-        self.assertIn("write no file", text[approval:].split("\n## ")[0].lower())
+        self.assertIn("write no file", flat(text[approval:].split("\n## ")[0].lower()))
         self.assertLess(text.index("## 3. Write the pack plan"), approval)
+
+
+class GenerateTest(unittest.TestCase):
+    """#169: the commands generate.md runs write only inside the new pack's folder."""
+
+    def commands(self):
+        text = read("references/generate.md")
+        blocks = re.findall(r"```bash\n(.*?)```", text, re.S)
+        joined = "\n".join(blocks).replace("\\\n", " ")
+        return [line.split("#")[0].strip() for line in joined.splitlines() if line.split("#")[0].strip()]
+
+    def test_it_runs_only_brainrc(self):
+        for command in self.commands():
+            with self.subTest(command):
+                self.assertTrue(command.startswith("brainrc "), command)
+                self.assertNotIn("--enable", command)
+                self.assertNotRegex(command, r"^brainrc (apply|install|update|add|init)\b")
+
+    def test_every_write_names_the_pack_folder(self):
+        writes = [c for c in self.commands() if re.match(r"brainrc (new|import)\b", c)]
+        self.assertTrue(writes)
+        for command in writes:
+            with self.subTest(command):
+                self.assertRegex(command, r"--(to|pack) '<folder>")
+
+    def test_every_brainrc_command_is_in_a_bash_block(self):
+        # The checks above read only bash blocks, so a command left inline would go unchecked.
+        commands = self.commands()
+        for start in ("brainrc new pack", "brainrc import", "brainrc new rule", "brainrc new skill",
+                      "brainrc audit-facts", "brainrc validate"):
+            with self.subTest(start):
+                self.assertTrue(any(c.startswith(start) for c in commands), start)
+        prose = re.sub(r"```.*?```", "", read("references/generate.md"), flags=re.S)
+        self.assertNotRegex(prose, r"`brainrc [^`]*'")  # an inline command with a value to fill
+
+    def test_gatework_off_is_planned_and_its_warning_expected(self):
+        self.assertIn("- Gatework: <on | off | on, not fetched yet>", read("references/plan.md"))
+        self.assertIn("no enabled pack reads [extensions] `gatework`", flat(read("references/generate.md")))
+
+    def test_validate_runs_on_the_pack_without_fetching(self):
+        self.assertIn("brainrc validate --pack '<folder>'", self.commands())
+        self.assertNotIn("--fetch-defaults", read("references/generate.md"))

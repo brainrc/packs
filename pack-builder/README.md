@@ -3,7 +3,8 @@
 Build a brainrc pack of your own from what you already have: it reads your `CLAUDE.md`,
 `AGENTS.md`, Cursor, Copilot and Windsurf rules and your repository's layout, asks what they
 don't say (stack, ticket system, gates, risky commands), and writes a pack plan for you to
-approve before any file is written.
+approve before any file is written. Once you approve it, it generates the pack with brainrc's own
+commands and checks it until `brainrc validate --pack` passes with no warnings.
 
 An official [brainrc](https://github.com/brainrc/brainrc) pack: one folder of
 [brainrc/packs](https://github.com/brainrc/packs). brainrc installs its skills into every
@@ -42,6 +43,10 @@ topics, tripwires, [guard rules](https://github.com/brainrc/brainrc/blob/main/do
 ticket connector, scope and gates. Every section is filled or marked not applicable, and the skill
 stops for your approval before it writes a file.
 
+From the approved plan it runs `brainrc new pack`, `brainrc import`, `brainrc new skill` and
+`brainrc new rule`, writes the dated facts, tripwires and guard rules with a test for each rule,
+and validates. It writes only inside the new pack's folder: you enable the pack yourself.
+
 ## Cost and permissions
 
 Every session loads about 72 tokens from this pack: its rules and skill descriptions
@@ -63,5 +68,6 @@ The plan follows brainrc's own pack reference
 ([docs/packs.md](https://github.com/brainrc/brainrc/blob/main/docs/packs.md)) and reads only the
 files brainrc's importers read ([import](https://github.com/brainrc/brainrc/blob/main/docs/packs/import.md)).
 
-Issues: [#122](https://github.com/brainrc/brainrc/issues/122), this part
-[#168](https://github.com/brainrc/brainrc/issues/168).
+Issues: [#122](https://github.com/brainrc/brainrc/issues/122): the plan
+[#168](https://github.com/brainrc/brainrc/issues/168), generating the pack
+[#169](https://github.com/brainrc/brainrc/issues/169).
