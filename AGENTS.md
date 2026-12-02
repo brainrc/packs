@@ -22,3 +22,9 @@ people's agents.
   pack fails there until a brainrc release lists its ID and the pin moves to that tag.
 - After a change, run `brainrc validate --pack <folder>` for each pack you touched; it runs the
   pack's tests too. Nothing here calls a model, in CI or in tests.
+- `scripts/`, `tests/` and `changelog.d/` at the root are the release tooling, not packs: keep them
+  stdlib-only Python 3.11+, and run `python3 scripts/packs.py check` and
+  `python3 -m unittest discover -s tests` after changing them.
+- Every PR that should release adds one fragment, `changelog.d/<branch>.md` (`bump:` + bullets,
+  see its README). Don't edit `VERSION` or `CHANGELOG.md`: the release workflow folds fragments in
+  and tags on merge.

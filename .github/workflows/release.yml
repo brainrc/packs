@@ -1,40 +1,83 @@
-# Cuts a release from the Actions tab: Run workflow on main with a version such as v0.2.0. It
-# tags main's current commit, then starts sign.yml on that tag. A tag pushed with GITHUB_TOKEN
-# triggers no other workflow, but a workflow_dispatch event does, so the signing run is started
-# that way, on the tag, and its certificate names sign.yml@refs/tags/<version> as brainrc add
-# expects. Docs: https://docs.github.com/en/actions/concepts/security/github_token (events from
+# On every merge to main, as brainrc and Gatework do: fold changelog.d/ fragments into CHANGELOG.md,
+# bump VERSION, commit, and tag v<VERSION>. With no fragments, just tag VERSION if the tag is
+# missing, so a merge without a fragment releases nothing new. Then create the GitHub Release for
+# v<VERSION> if there isn't one yet, and start sign.yml on the tag if it has no signing run yet.
+# Every step is safe to re-run: Run workflow on main from the Actions tab is the fallback.
+#
+# A tag pushed with GITHUB_TOKEN triggers no other workflow, and neither does the release commit,
+# but a workflow_dispatch event does, so the signing run is started that way, on the tag, and its
+# certificate names sign.yml@refs/tags/v<VERSION> as brainrc add expects. If main is protected,
+# allow GitHub Actions to bypass the rule for this workflow so it can push the release commit and
+# the tag. Docs: https://docs.github.com/en/actions/concepts/security/github_token (events from
 # GITHUB_TOKEN), https://docs.github.com/en/rest/actions/workflows (workflow dispatch, a tag as
 # `ref`), https://docs.sigstore.dev/certificate_authority/oidc-in-fulcio/ (job_workflow_ref is
 # the certificate's SAN).
 name: release
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Release tag to create, as vMAJOR.MINOR.PATCH (for example v0.2.0)"
-        required: true
-        type: string
 permissions:
   contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.ref == 'refs/heads/main'
     permissions:
-      contents: write  # create the tag
-      actions: write   # start sign.yml on it
+      contents: write  # the release commit, the tag and the GitHub Release
+      actions: write   # start sign.yml on the tag
     steps:
-      - name: Tag main and start signing
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # the tip, so a queued run sees the previous run's release commit
+          fetch-depth: 0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Fold fragments
         run: |
-          set -euo pipefail
-          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must look like v0.2.0"; exit 1; }
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" >/dev/null 2>&1; then
-            echo "::error::tag $VERSION already exists"; exit 1
+          python3 scripts/packs.py release
+          python3 scripts/packs.py check
+      - name: Commit, tag, and push
+        run: |
+          version="$(cat VERSION)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A VERSION CHANGELOG.md changelog.d
+            git commit -m "Release v${version}"
           fi
-          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA" >/dev/null
-          echo "Tagged $GITHUB_SHA as $VERSION"
-          gh workflow run sign.yml --repo "$GITHUB_REPOSITORY" --ref "$VERSION"
-          echo "Started sign.yml on $VERSION: see the sign workflow's runs"
+          if git rev-parse -q --verify "refs/tags/v${version}" >/dev/null; then
+            echo "v${version} already tagged"
+            git push origin HEAD:main
+          else
+            git tag -a "v${version}" -m "v${version}"
+            git push --atomic origin HEAD:main "v${version}"
+          fi
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="$(cat VERSION)"
+          if gh release view "v${version}" >/dev/null 2>&1; then
+            echo "v${version} already released"
+          else
+            python3 scripts/packs.py release --notes "$version" > "$RUNNER_TEMP/notes.md"
+            gh release create "v${version}" --verify-tag --title "v${version}" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+      - name: Start signing on the tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="$(cat VERSION)"
+          runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow sign.yml --branch "v${version}" --json databaseId --jq length)"
+          if [ "$runs" -gt 0 ]; then
+            echo "v${version} already has a signing run"
+          else
+            gh workflow run sign.yml --repo "$GITHUB_REPOSITORY" --ref "v${version}"
+            echo "Started sign.yml on v${version}: see the sign workflow's runs"
+          fi
