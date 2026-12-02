@@ -69,7 +69,7 @@ class SkillTest(unittest.TestCase):
     def test_it_stops_for_approval_before_writing(self):
         text = read("SKILL.md")
         approval = text.index("## ⛔ Approval")
-        self.assertIn("write no file", text[approval:].split("\n## ")[0].lower())
+        self.assertIn("write no file", flat(text[approval:].split("\n## ")[0].lower()))
         self.assertLess(text.index("## 3. Write the pack plan"), approval)
 
 
@@ -95,6 +95,20 @@ class GenerateTest(unittest.TestCase):
         for command in writes:
             with self.subTest(command):
                 self.assertRegex(command, r"--(to|pack) '<folder>")
+
+    def test_every_brainrc_command_is_in_a_bash_block(self):
+        # The checks above read only bash blocks, so a command left inline would go unchecked.
+        commands = self.commands()
+        for start in ("brainrc new pack", "brainrc import", "brainrc new rule", "brainrc new skill",
+                      "brainrc audit-facts", "brainrc validate"):
+            with self.subTest(start):
+                self.assertTrue(any(c.startswith(start) for c in commands), start)
+        prose = re.sub(r"```.*?```", "", read("references/generate.md"), flags=re.S)
+        self.assertNotRegex(prose, r"`brainrc [^`]*'")  # an inline command with a value to fill
+
+    def test_gatework_off_is_planned_and_its_warning_expected(self):
+        self.assertIn("- Gatework: <on | off | on, not fetched yet>", read("references/plan.md"))
+        self.assertIn("no enabled pack reads [extensions] `gatework`", flat(read("references/generate.md")))
 
     def test_validate_runs_on_the_pack_without_fetching(self):
         self.assertIn("brainrc validate --pack '<folder>'", self.commands())
