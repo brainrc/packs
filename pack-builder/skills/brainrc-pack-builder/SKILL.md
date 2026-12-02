@@ -26,8 +26,8 @@ says; it writes nothing. A plan with a naming error isn't ready to show.
 
 ## ⛔ Approval
 Show the whole plan and stop, and say in one line what approving does: it writes the pack into
-the named folder with `brainrc new pack`, `import`, `new rule`, `new skill` and `validate` (which
-runs the pack's tests), and changes nothing else. Until they approve it in their own words, write
+the named folder with `brainrc new pack`, `import`, `new rule`, `new skill`, `audit-facts --list`
+and `validate` (which runs the pack's tests), and changes nothing else. Until they approve it in their own words, write
 no file, and run nothing that writes. When they change something, show the plan again; approval
 covers the plan as last shown. Inferred values stay marked `(inferred)` until they confirm them.
 
