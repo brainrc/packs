@@ -14,6 +14,7 @@ brainrc's default pack, has [a repo of its own](https://github.com/brainrc/gatew
 | [`node-ts`](node-ts/) | `brainrc/node-ts` | Node and TypeScript: tsc and ESLint | 62 | on |
 | [`rust`](rust/) | `brainrc/rust` | Rust: rustfmt, Clippy and cargo test | 50 | on |
 | [`security-baseline`](security-baseline/) | `brainrc/security-baseline` | guard rules for credential files, secret protection and a sandbox profile | 0 | on |
+| [`pack-builder`](pack-builder/) | `brainrc/pack-builder` | build a pack of your own from your instruction files and an interview | 72 | on |
 
 "Tokens every session" is what the pack's skill descriptions and rules add to every session; a
 skill's body loads only when it's used. "With Gatework" says how the pack sits beside Gatework:
