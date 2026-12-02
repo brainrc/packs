@@ -5,6 +5,15 @@ brainrc/packs follows semver, one version for every pack in this repo: a tag of 
 or pack removed or renamed, a narrower `requires_core` or `requires_api`) bumps MINOR; new packs,
 new skills, fixes and docs bump PATCH.
 
+## 0.2.1 (2026-12-02)
+
+- Add the pack-builder pack, which interviews you and writes a pack plan (#4).
+- Release on every merge to main, as brainrc and Gatework do: `changelog.d/` fragments set the next
+  version, and `release.yml` validates every pack, folds the fragments into `CHANGELOG.md`, bumps
+  `VERSION`, tags `v<VERSION>`, makes the GitHub Release and starts the signing run on the tag. A
+  commit where a pack fails validation isn't tagged, and a merge with no fragment releases nothing.
+  Running the workflow by hand from the Actions tab finishes a release that stopped partway.
+
 ## 0.2.0 (2026-11-30)
 
 - Each pack is signed with Sigstore on a release tag (#2), and a release runs from the Actions tab:
