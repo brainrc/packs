@@ -1,0 +1,15 @@
+# Changelog
+
+brainrc/packs follows semver, one version for every pack in this repo: a tag of this repo is what
+`ref` names in `packs.local.toml`. While it is `0.x`, a change that breaks a pack's users (a skill
+or pack removed or renamed, a narrower `requires_core` or `requires_api`) bumps MINOR; new packs,
+new skills, fixes and docs bump PATCH.
+
+## 0.2.0 (2026-11-30)
+
+- Each pack is signed with Sigstore on a release tag (#2), and a release runs from the Actions tab:
+  it tags main, then starts the signing run on that tag (#3).
+
+## 0.1.0 (2026-11-26)
+
+- The nine official packs (#1).
