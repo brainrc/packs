@@ -1,6 +1,8 @@
 """#170: grade the recorded pack-builder run with core's `evals.py check`, as a person grading a new
 run would. Nothing here calls a model: the recording was written by hand from the skill's steps,
 and only that output is graded."""
+import contextlib
+import io
 import subprocess
 import sys
 import unittest
@@ -19,11 +21,14 @@ class RecordedRunTest(unittest.TestCase):
         if not EVALS.is_file() or '"run_dir"' not in EVALS.read_text(encoding="utf-8"):
             self.skipTest("needs a brainrc checkout whose scripts/evals.py grades run_dir cases (brainrc#170)")
         # The case validates with `fetch_defaults = true`, beside Gatework at the ref core pins. Offline,
-        # with no clone of it yet, that can't run, so skip rather than fail.
+        # with no clone of it yet, that can't run, so skip rather than fail; any other error fails.
         from brainrc import config, packs
         try:
-            packs.pinned_defaults()
-        except (config.ConfigError, OSError) as e:
+            with contextlib.redirect_stdout(io.StringIO()):  # its FETCH line
+                packs.pinned_defaults()
+        except config.ConfigError as e:
+            if not str(e).startswith(("git fetch failed", "git fetch timed out")):
+                raise
             self.skipTest(f"the default packs can't be fetched, so the case can't validate beside them: {e}")
         done = subprocess.run([sys.executable, str(EVALS), "check", str(RUN), str(CASE)],
                               capture_output=True, text=True, timeout=900)
