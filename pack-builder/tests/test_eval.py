@@ -1,5 +1,6 @@
 """#170: grade the recorded pack-builder run with core's `evals.py check`, as a person grading a new
-run would. Nothing here calls a model: the run was recorded once, and only its output is graded."""
+run would. Nothing here calls a model: the recording was written by hand from the skill's steps,
+and only that output is graded."""
 import subprocess
 import sys
 import unittest
