@@ -1,0 +1,28 @@
+"""#170: grade the recorded pack-builder run with core's `evals.py check`, as a person grading a new
+run would. Nothing here calls a model: the run was recorded once, and only its output is graded."""
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+import brainrc
+
+PACK = Path(__file__).resolve().parent.parent
+RUN = PACK / "evals" / "runs" / "pack-builder-001"
+CASE = PACK / "evals" / "cases" / "pack-builder-001.toml"
+EVALS = Path(brainrc.__file__).resolve().parent.parent / "scripts" / "evals.py"
+
+
+class RecordedRunTest(unittest.TestCase):
+    def test_the_recorded_run_passes_its_case(self):
+        if not EVALS.is_file() or '"run_dir"' not in EVALS.read_text(encoding="utf-8"):
+            self.skipTest("needs a brainrc checkout whose scripts/evals.py grades run_dir cases (brainrc#170)")
+        done = subprocess.run([sys.executable, str(EVALS), "check", str(RUN), str(CASE)],
+                              capture_output=True, text=True, timeout=900)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("PASS pack acme-web validates as of 2026-12-01: 1 domain rows, 2 tripwires, facts", done.stdout)
+
+    def test_the_input_is_the_sample_and_its_answers(self):
+        self.assertTrue((RUN / "input" / "CLAUDE.sample.md").is_file())
+        self.assertTrue((RUN / "input" / "answers.toml").is_file())
+        self.assertTrue((RUN / "acme-web" / "pack.toml").is_file())

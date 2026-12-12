@@ -62,6 +62,13 @@ should load it and a near miss that shouldn't. brainrc merges them into
 `python3 scripts/evals.py triggers` when the pack is enabled. That check needs a model, and
 nothing here calls one in CI, so the delta with and without this pack is **unmeasured**.
 
+[evals/cases/pack-builder-001.toml](evals/cases/pack-builder-001.toml) grades what the skill builds:
+given a sample `CLAUDE.md` and scripted answers ([evals/runs/pack-builder-001/input](evals/runs/pack-builder-001/input)),
+the pack it generates must validate with no warnings beside Gatework and have a domain row, a
+dated facts skill and its tripwires. The run was recorded on 2026-12-01 (`acme-web/`), and
+`tests/test_eval.py` grades that recording with brainrc's `evals.py check` on every CI run, with
+no model. To grade a new run, run the skill on the same input and point `check` at its folder.
+
 ## Sources
 
 The plan follows brainrc's own pack reference
@@ -70,4 +77,5 @@ files brainrc's importers read ([import](https://github.com/brainrc/brainrc/blob
 
 Issues: [#122](https://github.com/brainrc/brainrc/issues/122): the plan
 [#168](https://github.com/brainrc/brainrc/issues/168), generating the pack
-[#169](https://github.com/brainrc/brainrc/issues/169).
+[#169](https://github.com/brainrc/brainrc/issues/169), the eval case
+[#170](https://github.com/brainrc/brainrc/issues/170).
