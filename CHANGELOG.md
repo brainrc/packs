@@ -5,6 +5,14 @@ brainrc/packs follows semver, one version for every pack in this repo: a tag of 
 or pack removed or renamed, a narrower `requires_core` or `requires_api`) bumps MINOR; new packs,
 new skills, fixes and docs bump PATCH.
 
+## 0.2.3 (2026-12-12)
+
+- pack-builder ships an eval case (brainrc/brainrc#170): given a sample `CLAUDE.md` and scripted
+  answers, the pack the skill generates must validate with no warnings beside Gatework and have a
+  domain row, dated facts and its tripwires. It ships a recording, not a live run: the skill's
+  steps followed by hand on 2026-12-01 and edited by hand on 2026-12-12 for later template changes.
+  `tests/test_eval.py` grades that recording with brainrc's `evals.py check`, with no model.
+
 ## 0.2.2 (2026-12-12)
 
 - pack-builder generates the pack once its plan is approved: `brainrc new pack`, `import`, rules,
