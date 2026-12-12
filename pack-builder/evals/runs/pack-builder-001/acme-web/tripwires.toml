@@ -12,4 +12,3 @@ id = "retired-db1"
 pattern = '\bdb1\.acme\.example\b'
 message = "db1 was retired in October; the orders database is orders-db.acme.example."
 paths = ["*.md", "*.toml"]
-allow = 'retired'

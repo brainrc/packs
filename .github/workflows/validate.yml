@@ -56,7 +56,7 @@ jobs:
         with:
           persist-credentials: false
       # A commit of brainrc/brainrc#439 (evals.py's run_dir and pack check) until its release tag exists.
-      - uses: brainrc/brainrc/.github/actions/validate-pack@24384e44239e35ed610e5eabef13c8946d5dddd3
+      - uses: brainrc/brainrc/.github/actions/validate-pack@fe4f801fd3029429265aa41e48b9493163da915a
         with:
           path: ${{ matrix.pack }}
           default-packs: ${{ matrix.default-packs }}

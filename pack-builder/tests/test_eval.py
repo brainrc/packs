@@ -18,6 +18,13 @@ class RecordedRunTest(unittest.TestCase):
     def test_the_recorded_run_passes_its_case(self):
         if not EVALS.is_file() or '"run_dir"' not in EVALS.read_text(encoding="utf-8"):
             self.skipTest("needs a brainrc checkout whose scripts/evals.py grades run_dir cases (brainrc#170)")
+        # The case validates with `fetch_defaults = true`, beside Gatework at the ref core pins. Offline,
+        # with no clone of it yet, that can't run, so skip rather than fail.
+        from brainrc import config, packs
+        try:
+            packs.pinned_defaults()
+        except (config.ConfigError, OSError) as e:
+            self.skipTest(f"the default packs can't be fetched, so the case can't validate beside them: {e}")
         done = subprocess.run([sys.executable, str(EVALS), "check", str(RUN), str(CASE)],
                               capture_output=True, text=True, timeout=900)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
