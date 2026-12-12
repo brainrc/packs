@@ -5,6 +5,13 @@ brainrc/packs follows semver, one version for every pack in this repo: a tag of 
 or pack removed or renamed, a narrower `requires_core` or `requires_api`) bumps MINOR; new packs,
 new skills, fixes and docs bump PATCH.
 
+## 0.2.2 (2026-12-12)
+
+- pack-builder generates the pack once its plan is approved: `brainrc new pack`, `import`, rules,
+  domain skills, dated facts and claims, tripwires, guard rules with tests, then `validate --pack`
+  until it passes with no warnings, writing only inside the new pack's folder. The plan records
+  whether Gatework is on, and says what approving writes (#5).
+
 ## 0.2.1 (2026-12-02)
 
 - Add the pack-builder pack, which interviews you and writes a pack plan (#4).
