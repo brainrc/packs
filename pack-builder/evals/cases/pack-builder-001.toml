@@ -1,0 +1,19 @@
+# The pack-builder skill on a sample CLAUDE.md (brainrc#170). The run: give the skill
+# runs/pack-builder-001/input/CLAUDE.sample.md (as CLAUDE.md) and the answers in
+# input/answers.toml, approve its plan, and let it generate. The project is the run folder.
+# runs/pack-builder-001 keeps a recording, not a live run: on 2026-12-01 a build session followed
+# the skill's references by hand to write plan.md and the pack, acme-web/, and on 2026-12-12
+# both were edited by hand to take the plan template's later lines (what approving writes,
+# Gatework's state) and the guard test template's cleanup, and to drop a tripwire `allow` the
+# plan doesn't list; nothing else in them changed.
+# tests/test_eval.py grades that recording; to grade a live run, point `check` at its folder.
+run_dir = "acme-web"
+as_of = 2026-12-01  # the day the recorded run dated its facts; drop it to grade a new run
+
+[[check]]
+kind = "pack"
+domains = 1          # acme-charts; TypeScript and Go are official packs to enable
+facts = true
+tripwires = 2        # the home-folder path and the retired db1 host
+fetch_defaults = true
+

@@ -1,0 +1,46 @@
+#:schema https://raw.githubusercontent.com/brainrc/brainrc/main/docs/schemas/pack.toml.schema.json
+name = "acme-web"
+prefix = "acme-"  # every skill, agent, command and MCP server starts with this
+id = "acme/acme-web"
+description = "The Acme storefront team pack: chart checks, dated facts and deploy guard rules"
+requires_api = "^1.2"  # dated facts (1.1) and [[claims]] (1.2)
+max_always_tokens = 800  # budget for what loads in every session: rules and descriptions
+test = "tests"  # tests that `brainrc validate --pack` runs
+
+[extensions.gatework.ticket]
+connector = "brainrc-ticket-jira"
+refs = ["ACME-*"]
+host = "acme.atlassian.net"
+
+[[extensions.gatework.domains]]
+files = "`deploy/**/*.yaml`, `deploy/charts/*`"
+skills = ["acme-charts"]
+
+[extensions.gatework]
+deliver_checks = [
+  "A change under api/payments/ has a review from the payments team",
+]
+
+[scope]
+remotes = ["github.com/acme/*"]
+tickets = ["ACME-*"]
+
+[[guard.deny]]
+match = "acme-deploy prod"
+reason = "production deploys go through the release pipeline"
+
+[[guard.ask]]
+match = "psql *prod*"
+reason = "connects to a production database"
+
+[[claims]]
+name = "repository"
+pattern = '`(acme/[a-z0-9-]+)`'
+check = ["gh", "api", "repos/{claim}", "--silent"]
+paths = ["skills/acme-facts/references/repositories.md"]
+
+[[claims]]
+name = "host"
+pattern = '`([a-z0-9.-]+\.acme\.example)`'
+check = ["host", "{claim}"]
+paths = ["skills/acme-facts/references/hosts.md"]
