@@ -15,6 +15,7 @@ import argparse
 import datetime
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,6 +85,23 @@ def check(root: Path = ROOT) -> list[str]:
             parse_fragment(p.read_text(), f"{FRAGMENTS}/{p.name}")
         except Error as e:
             errors.append(str(e))
+    return errors + pin_errors(root)
+
+
+def pin_errors(root: Path = ROOT) -> list[str]:
+    """Every pack pins the pack API: a core release that moves past `requires_core`'s range
+    (0.9, 1.0) would otherwise refuse to install it (brainrc docs/packs.md#compatibility)."""
+    errors = []
+    for toml in sorted(root.glob("*/pack.toml")):
+        rel = toml.relative_to(root).as_posix()
+        try:
+            meta = tomllib.loads(toml.read_text())
+        except tomllib.TOMLDecodeError as e:
+            errors.append(f"{rel}: {e}")
+            continue
+        if "requires_api" not in meta:
+            errors.append(f'{rel}: add `requires_api = "^1"` (or the minimum it needs, like "^1.2"), '
+                          "so core releases past `requires_core` still load it")
     return errors
 
 
