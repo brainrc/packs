@@ -4,7 +4,8 @@ name = "security-baseline"
 prefix = "brainrc-"
 id = "brainrc/security-baseline"
 description = "guard rules for credential files, secret protection and a sandbox profile"
-requires_core = ">=0.8, <0.9"  # installing it from brainrc/packs needs `subdir` (#121)
+requires_api = "^1"  # pack API 1, which core content releases never move
+requires_core = ">=0.8, <0.9"  # for cores 0.8.39 and older, which ignore requires_api; needs `subdir` (#121)
 max_always_tokens = 200  # rules and descriptions every session loads
 test = "tests"  # tests that `brainrc validate --pack` runs
 
