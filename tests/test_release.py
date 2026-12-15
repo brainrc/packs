@@ -24,6 +24,17 @@ class RepoTest(unittest.TestCase):
     def test_the_committed_repo_passes_check(self):
         self.assertEqual(packs.check(ROOT), [])
 
+    def test_every_pack_pins_the_pack_api(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        for name, pin in (("ok", 'requires_api = "^1.2"'), ("old", 'requires_core = ">=0.8, <0.9"'),
+                          ("next", 'requires_api = "^2"')):
+            (tmp / name).mkdir()
+            (tmp / name / "pack.toml").write_text(f'name = "{name}"\n{pin}\n')
+        errors = packs.pin_errors(tmp)
+        self.assertEqual([e.split(":")[0] for e in errors], ["old/pack.toml"])
+        self.assertIn('requires_api = "^1"', errors[0])
+
     def test_release_runs_on_merge_and_by_hand(self):
         text = (ROOT / ".github/workflows/release.yml").read_text()
         self.assertIn("push:\n    branches: [main]", text)
