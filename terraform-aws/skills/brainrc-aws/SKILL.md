@@ -52,5 +52,5 @@ EKS node groups, CloudWatch log retention "never expire", data transfer to the i
 - Cost items above not called out in the plan.
 
 ## Never without approval
-Any AWS call that creates, modifies, deletes, invokes, starts, or stops a resource; do it through
-IaC instead.
+Anything that creates, modifies, deletes, invokes, starts, or stops something in an AWS account
+(resources, objects, messages, commands); do it through IaC where it can be.
