@@ -1,7 +1,8 @@
 ---
 bump: patch
 ---
-- Every pack that pinned only `requires_core = ">=0.8, <0.9"` now pins the pack API with
-  `requires_api = "^1"`, so core 0.9 and later still load it; `requires_core` stays only for cores
-  0.8.39 and older, which don't read `requires_api`. `packs.py check` fails a pack with no
-  `requires_api`.
+- The domain skills `brainrc-go-service`, `brainrc-db-migrations` (go), `brainrc-gitops`
+  (kubernetes) and `brainrc-aws` (terraform-aws) now use the four headings core's validate checks
+  for: Validate, Conventions, Review checklist and Never without approval. Their guidance is the
+  same, regrouped, with an approval list added where a skill had none and a review checklist for
+  `brainrc-aws`.
