@@ -5,7 +5,7 @@ description: Go services and CLIs. Build/test/lint commands, idioms for errors, 
 
 # brainrc-go-service
 
-## Commands
+## Validate
 ```bash
 gofmt -l . | tee /dev/stderr | (! read)      # must print nothing
 go vet ./...
@@ -18,7 +18,7 @@ govulncheck ./...                           # if installed
 ```
 Save output to `.runs/`; for failures, `grep -n -E -- '--- FAIL|panic:|DATA RACE' .runs/test.log`.
 
-## Idioms
+## Conventions
 - Errors: wrap with context, `fmt.Errorf("load config %s: %w", path, err)`; `errors.Is/As` for checks;
   sentinel or typed errors for callers that branch; no `panic` outside `main`/init invariants.
 - `context.Context` is the first parameter on anything doing I/O; honor cancellation; set timeouts.
@@ -39,3 +39,7 @@ Save output to `.runs/`; for failures, `grep -n -E -- '--- FAIL|panic:|DATA RACE
 - Nil map writes, nil interface vs typed-nil pointer returns.
 - Goroutines blocked forever on unbuffered channels when the receiver has returned.
 - Exported API changes (breaking for importers). Call them out in the plan.
+
+## Never without approval
+Adding or upgrading a module dependency (`go get`), a breaking change to an exported API, and
+pushing a version tag: the module proxy keeps a published version, so a bad one can only be retracted.
