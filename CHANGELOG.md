@@ -5,6 +5,13 @@ brainrc/packs follows semver, one version for every pack in this repo: a tag of 
 or pack removed or renamed, a narrower `requires_core` or `requires_api`) bumps MINOR; new packs,
 new skills, fixes and docs bump PATCH.
 
+## 0.2.4 (2026-12-15)
+
+- Every pack that pinned only `requires_core = ">=0.8, <0.9"` now pins the pack API with
+  `requires_api = "^1"`, so core 0.9 and later still load it; `requires_core` stays only for cores
+  0.8.39 and older, which don't read `requires_api`. `packs.py check` fails a pack with no
+  `requires_api`.
+
 ## 0.2.3 (2026-12-12)
 
 - pack-builder ships an eval case (brainrc/brainrc#170): given a sample `CLAUDE.md` and scripted
