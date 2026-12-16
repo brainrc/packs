@@ -5,6 +5,18 @@ brainrc/packs follows semver, one version for every pack in this repo: a tag of 
 or pack removed or renamed, a narrower `requires_core` or `requires_api`) bumps MINOR; new packs,
 new skills, fixes and docs bump PATCH.
 
+## 0.2.5 (2026-12-16)
+
+- The domain skills `brainrc-go-service`, `brainrc-db-migrations` (go), `brainrc-gitops`
+  (kubernetes) and `brainrc-aws` (terraform-aws) now use the four headings core's validate checks
+  for: Validate, Conventions, Review checklist and Never without approval. Their guidance is
+  mostly the same, regrouped, with an approval list added where a skill had none and a review checklist for
+  `brainrc-aws`.
+- Some items in those skills are stricter than before: a backfill against a shared environment now
+  needs approval like a migration, so does a breaking change to an exported Go API, AWS approval
+  covers objects, messages and commands as well as resources, and an `"Action": "*"` / `"Resource": "*"` pair in an
+  IAM policy is CRITICAL.
+
 ## 0.2.4 (2026-12-15)
 
 - Every pack that pinned only `requires_core = ">=0.8, <0.9"` now pins the pack API with
