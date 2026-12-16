@@ -3,7 +3,7 @@ name = "acme-web"
 prefix = "acme-"  # every skill, agent, command and MCP server starts with this
 id = "acme/acme-web"
 description = "The Acme storefront team pack: chart checks, dated facts and deploy guard rules"
-requires_api = "^1.2"  # dated facts (1.1) and [[claims]] (1.2)
+requires_api = "^1.4"  # dated facts (1.1), [[claims]] (1.2) and guard rule samples (1.4)
 max_always_tokens = 800  # budget for what loads in every session: rules and descriptions
 test = "tests"  # tests that `brainrc validate --pack` runs
 
@@ -28,10 +28,14 @@ tickets = ["ACME-*"]
 [[guard.deny]]
 match = "acme-deploy prod"
 reason = "production deploys go through the release pipeline"
+samples = ["acme-deploy prod", "acme-deploy --wait prod"]
+near_misses = ["acme-deploy staging", "acme-deploy-docs prod"]
 
 [[guard.ask]]
 match = "psql *prod*"
 reason = "connects to a production database"
+samples = ["psql -h orders-db.prod.acme.example orders"]
+near_misses = ["psql -h orders-db.staging.acme.example orders"]
 
 [[claims]]
 name = "repository"

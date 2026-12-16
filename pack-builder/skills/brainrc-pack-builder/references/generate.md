@@ -20,8 +20,8 @@ It writes `pack.toml`, a first rule, the `<prefix>facts` skill, `tripwires.toml`
 `AGENTS.md`, CI and pre-commit files, and checks the pack. If it warns that a default pack
 `isn't fetched yet`, Gatework's state changed since the plan: stop here and tell them, before
 anything else is written. With Gatework off, it also prints the warning § 7 expects.
-It pins `requires_api = "^1"`; raise it to `"^1.1"`, the pack API that added its dated facts, or to
-`"^1.2"` once the pack has `[[claims]]`.
+It pins `requires_api = "^1"`; raise it to `"^1.1"`, the pack API that added its dated facts,
+`"^1.2"` once the pack has `[[claims]]`, or `"^1.4"` once a guard rule has `samples` (§ 5).
 
 ## 2. Import the sources the plan imports
 `brainrc import` won't write into a pack that has files, so import into a folder inside the pack,
@@ -82,9 +82,26 @@ brainrc audit-facts --pack '<folder>' --list
   line the `allow` pattern matches, or the pack trips its own wire.
 - Add each guard rule to `pack.toml` as `[[guard.deny]]` or `[[guard.ask]]` with `match`, `tool`,
   `path` or `host`, `reason` and any `scope`, and the scope table from the plan as `[scope]`.
-- Test each `match` rule against core's guard, the risky command and its near miss, in
-  `tests/test_guard.py`. A rule on a `path` or `host` alone is for the sandbox, not a shell
-  command, so the hook can't test it: leave it out here and name it in the report as untested.
+- Give each `match` and `tool` rule `samples` and `near_misses`: at least one risky command (or MCP
+  tool name) it must match and one near miss it must not, each a single simple command
+  ([guard rules](https://github.com/brainrc/brainrc/blob/main/docs/packs.md#guard-rules)).
+  `validate` runs them through core's guard and fails when one is decided the other way. Raise
+  `requires_api` to `"^1.4"`, the pack API that added them. A rule on a `path` or `host` alone is
+  for the sandbox, not a shell command, so it takes no samples: name it in the report as untested.
+
+```toml
+[[guard.deny]]
+match = "acme-deploy prod"
+reason = "production deploys go through the release pipeline"
+samples = ["acme-deploy prod", "acme-deploy --wait prod"]
+near_misses = ["acme-deploy staging", "acme-deploy-docs prod"]
+```
+
+- Samples check the pattern, not `[scope]`: a scope that misses the team's clones (another owner,
+  an `https://` remote that SSH clones don't match, no `/*`) still validates, and every rule is
+  silently off. So when the pack has `[scope]` or a rule-level `scope`, add `tests/test_guard.py`:
+  each `match` rule's first sample, through core's hook, in one repository the plan puts in scope,
+  cloned over SSH and HTTPS. A rule-level scope needs a repository that scope matches.
 
 ```python
 import os, shutil, tempfile, unittest
@@ -97,27 +114,36 @@ from brainrc.testing import bash, run_hook
 
 PACK = Path(__file__).resolve().parent.parent
 HOOK = config.REPO / "overrides" / "claude" / "hooks" / "guard_outward.py"
+REMOTES = ["git@<host>:<owner>/<repo>.git", "https://<host>/<owner>/<repo>.git"]  # from the plan
 
 
-class GuardTest(unittest.TestCase):
+class ScopeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp())
         cls.addClassCleanup(shutil.rmtree, cls.tmp)
-        (cls.tmp / "guard-rules.json").write_text(guard.render([load_pack(PACK)]))
-        cls.repo = cls.tmp / "app"  # a repository the pack's [scope] matches
-        (cls.repo / ".git").mkdir(parents=True)
-        (cls.repo / ".git" / "config").write_text('[remote "origin"]\n\turl = <a remote in scope>\n')
+        cls.pack = load_pack(PACK)
+        (cls.tmp / "guard-rules.json").write_text(guard.render([cls.pack]))
         env = mock.patch.dict(os.environ, {"BRAINRC_HOME": str(cls.tmp)})
         env.start()
         cls.addClassCleanup(env.stop)
 
-    def verdict(self, command):
-        return run_hook(HOOK, dict(bash(command), cwd=str(self.repo)))
+    def clone(self, url):
+        repo = Path(tempfile.mkdtemp(dir=self.tmp))
+        (repo / ".git").mkdir()
+        (repo / ".git" / "config").write_text(f'[remote "origin"]\n\turl = {url}\n')
+        return repo
 
-    def test_the_risky_command_and_its_near_miss(self):
-        self.assertEqual(self.verdict("<the risky command>"), "deny")  # or "ask"
-        self.assertIsNone(self.verdict("<its near miss>"))
+    def test_each_rule_decides_its_first_sample_in_scope(self):
+        for url in REMOTES:
+            repo = self.clone(url)
+            for action in ("deny", "ask"):
+                for rule in self.pack.meta.get("guard", {}).get(action, []):
+                    if "match" not in rule:
+                        continue  # path, host and tool rules aren't shell commands
+                    with self.subTest(remote=url, match=rule["match"]):
+                        payload = dict(bash(rule["samples"][0]), cwd=str(repo))
+                        self.assertEqual(run_hook(HOOK, payload), action)
 ```
 
 ## 6. Connector, scope and gates

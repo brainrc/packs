@@ -1,4 +1,5 @@
-"""The pack's guard rules against core's guard: each risky command, and the near miss it lets through."""
+"""The pack's [scope] really turns its guard rules on: each rule's first sample, run through core's
+hook in a clone the scope names, gets the rule's decision. Samples alone don't apply [scope]."""
 import os
 import shutil
 import tempfile
@@ -12,28 +13,34 @@ from brainrc.testing import bash, run_hook
 
 PACK = Path(__file__).resolve().parent.parent
 HOOK = config.REPO / "overrides" / "claude" / "hooks" / "guard_outward.py"
+# One repository in scope from the plan, cloned both ways people clone it.
+REMOTES = ["git@github.com:acme/storefront.git", "https://github.com/acme/storefront.git"]
 
 
-class GuardTest(unittest.TestCase):
+class ScopeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp())
         cls.addClassCleanup(shutil.rmtree, cls.tmp)
-        (cls.tmp / "guard-rules.json").write_text(guard.render([load_pack(PACK)]))
-        cls.repo = cls.tmp / "app"  # a repository the pack's [scope] matches
-        (cls.repo / ".git").mkdir(parents=True)
-        (cls.repo / ".git" / "config").write_text('[remote "origin"]\n\turl = git@github.com:acme/storefront.git\n')
+        cls.pack = load_pack(PACK)
+        (cls.tmp / "guard-rules.json").write_text(guard.render([cls.pack]))
         env = mock.patch.dict(os.environ, {"BRAINRC_HOME": str(cls.tmp)})
         env.start()
         cls.addClassCleanup(env.stop)
 
-    def verdict(self, command):
-        return run_hook(HOOK, dict(bash(command), cwd=str(self.repo)))
+    def clone(self, url):
+        repo = Path(tempfile.mkdtemp(dir=self.tmp))
+        (repo / ".git").mkdir()
+        (repo / ".git" / "config").write_text(f'[remote "origin"]\n\turl = {url}\n')
+        return repo
 
-    def test_a_production_deploy_is_refused(self):
-        self.assertEqual(self.verdict("acme-deploy prod"), "deny")
-        self.assertIsNone(self.verdict("acme-deploy staging"))
-
-    def test_psql_against_production_asks_first(self):
-        self.assertEqual(self.verdict("psql -h orders-db.prod.acme.example orders"), "ask")
-        self.assertIsNone(self.verdict("psql -h orders-db.staging.acme.example orders"))
+    def test_each_rule_decides_its_first_sample_in_scope(self):
+        for url in REMOTES:
+            repo = self.clone(url)
+            for action in ("deny", "ask"):
+                for rule in self.pack.meta.get("guard", {}).get(action, []):
+                    if "match" not in rule:
+                        continue  # path, host and tool rules aren't shell commands
+                    with self.subTest(remote=url, match=rule["match"]):
+                        payload = dict(bash(rule["samples"][0]), cwd=str(repo))
+                        self.assertEqual(run_hook(HOOK, payload), action)
