@@ -5,8 +5,9 @@
 # the skill's references by hand to write plan.md and the pack, acme-web/, and on 2026-12-12
 # both were edited by hand to take the plan template's later lines (what approving writes,
 # Gatework's state) and the guard test template's cleanup, and to drop a tripwire `allow` the
-# plan doesn't list; on 2026-12-16 its guard rules took `samples` and `near_misses` in place of
-# tests/test_guard.py, as § 5 now says (brainrc/packs#9); nothing else in them changed.
+# plan doesn't list; on 2026-12-16 its guard rules took `samples` and `near_misses`, and
+# tests/test_guard.py shrank to the scope check, as § 5 now says (brainrc/packs#9); nothing else
+# in them changed.
 # tests/test_eval.py grades that recording; to grade a live run, point `check` at its folder.
 run_dir = "acme-web"
 as_of = 2026-12-01  # the day the recorded run dated its facts; drop it to grade a new run
