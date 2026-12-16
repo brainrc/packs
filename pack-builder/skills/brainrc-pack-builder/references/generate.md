@@ -20,8 +20,8 @@ It writes `pack.toml`, a first rule, the `<prefix>facts` skill, `tripwires.toml`
 `AGENTS.md`, CI and pre-commit files, and checks the pack. If it warns that a default pack
 `isn't fetched yet`, Gatework's state changed since the plan: stop here and tell them, before
 anything else is written. With Gatework off, it also prints the warning § 7 expects.
-It pins `requires_api = "^1"`; raise it to `"^1.1"`, the pack API that added its dated facts, or to
-`"^1.2"` once the pack has `[[claims]]`.
+It pins `requires_api = "^1"`; raise it to `"^1.1"`, the pack API that added its dated facts,
+`"^1.2"` once the pack has `[[claims]]`, or `"^1.4"` once a guard rule has `samples` (§ 5).
 
 ## 2. Import the sources the plan imports
 `brainrc import` won't write into a pack that has files, so import into a folder inside the pack,
@@ -82,42 +82,20 @@ brainrc audit-facts --pack '<folder>' --list
   line the `allow` pattern matches, or the pack trips its own wire.
 - Add each guard rule to `pack.toml` as `[[guard.deny]]` or `[[guard.ask]]` with `match`, `tool`,
   `path` or `host`, `reason` and any `scope`, and the scope table from the plan as `[scope]`.
-- Test each `match` rule against core's guard, the risky command and its near miss, in
-  `tests/test_guard.py`. A rule on a `path` or `host` alone is for the sandbox, not a shell
-  command, so the hook can't test it: leave it out here and name it in the report as untested.
+- Give each `match` and `tool` rule `samples` and `near_misses`: at least one risky command (or MCP
+  tool name) it must match and one near miss it must not, each a single simple command
+  ([guard rules](https://github.com/brainrc/brainrc/blob/main/docs/packs.md#guard-rules)).
+  `validate` runs them through core's guard and fails when one is decided the other way, so no test
+  file is needed. Raise `requires_api` to `"^1.4"`, the pack API that added them. A rule on a `path`
+  or `host` alone is for the sandbox, not a shell command, so it takes no samples: name it in the
+  report as untested.
 
-```python
-import os, shutil, tempfile, unittest
-from pathlib import Path
-from unittest import mock
-
-from brainrc import config, guard
-from brainrc.sources import load_pack
-from brainrc.testing import bash, run_hook
-
-PACK = Path(__file__).resolve().parent.parent
-HOOK = config.REPO / "overrides" / "claude" / "hooks" / "guard_outward.py"
-
-
-class GuardTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.tmp = Path(tempfile.mkdtemp())
-        cls.addClassCleanup(shutil.rmtree, cls.tmp)
-        (cls.tmp / "guard-rules.json").write_text(guard.render([load_pack(PACK)]))
-        cls.repo = cls.tmp / "app"  # a repository the pack's [scope] matches
-        (cls.repo / ".git").mkdir(parents=True)
-        (cls.repo / ".git" / "config").write_text('[remote "origin"]\n\turl = <a remote in scope>\n')
-        env = mock.patch.dict(os.environ, {"BRAINRC_HOME": str(cls.tmp)})
-        env.start()
-        cls.addClassCleanup(env.stop)
-
-    def verdict(self, command):
-        return run_hook(HOOK, dict(bash(command), cwd=str(self.repo)))
-
-    def test_the_risky_command_and_its_near_miss(self):
-        self.assertEqual(self.verdict("<the risky command>"), "deny")  # or "ask"
-        self.assertIsNone(self.verdict("<its near miss>"))
+```toml
+[[guard.deny]]
+match = "acme-deploy prod"
+reason = "production deploys go through the release pipeline"
+samples = ["acme-deploy prod", "acme-deploy --wait prod"]
+near_misses = ["acme-deploy staging", "acme-deploy-docs prod"]
 ```
 
 ## 6. Connector, scope and gates
