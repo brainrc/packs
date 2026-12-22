@@ -100,7 +100,7 @@ near_misses = ["acme-deploy staging", "acme-deploy-docs prod"]
 - Samples check the pattern, not `[scope]`: a scope that misses the team's clones (another owner,
   an `https://` remote that SSH clones don't match, no `/*`) still validates, and every rule is
   silently off. So when the pack has `[scope]` or a rule-level `scope`, add `tests/test_guard.py`:
-  each `match` rule's first sample, through core's hook, in one repository the plan puts in scope,
+  each `match` and `tool` rule's first sample, through core's hook, in one repository the plan puts in scope,
   cloned over SSH and HTTPS. A rule-level scope needs a repository that scope matches.
 
 ```python
@@ -139,11 +139,14 @@ class ScopeTest(unittest.TestCase):
             repo = self.clone(url)
             for action in ("deny", "ask"):
                 for rule in self.pack.meta.get("guard", {}).get(action, []):
-                    if "match" not in rule:
-                        continue  # path, host and tool rules aren't shell commands
-                    with self.subTest(remote=url, match=rule["match"]):
-                        payload = dict(bash(rule["samples"][0]), cwd=str(repo))
-                        self.assertEqual(run_hook(HOOK, payload), action)
+                    if "match" in rule:  # a command
+                        payload = bash(rule["samples"][0])
+                    elif "tool" in rule:  # an MCP tool, named by its first sample
+                        payload = {"tool_name": rule["samples"][0], "tool_input": {}}
+                    else:
+                        continue  # path and host rules are for the OS sandbox
+                    with self.subTest(remote=url, rule=rule.get("match") or rule["tool"]):
+                        self.assertEqual(run_hook(HOOK, dict(payload, cwd=str(repo))), action)
 ```
 
 ## 6. Connector, scope and gates

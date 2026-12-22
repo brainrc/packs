@@ -39,8 +39,11 @@ class ScopeTest(unittest.TestCase):
             repo = self.clone(url)
             for action in ("deny", "ask"):
                 for rule in self.pack.meta.get("guard", {}).get(action, []):
-                    if "match" not in rule:
-                        continue  # path, host and tool rules aren't shell commands
-                    with self.subTest(remote=url, match=rule["match"]):
-                        payload = dict(bash(rule["samples"][0]), cwd=str(repo))
-                        self.assertEqual(run_hook(HOOK, payload), action)
+                    if "match" in rule:  # a command
+                        payload = bash(rule["samples"][0])
+                    elif "tool" in rule:  # an MCP tool, named by its first sample
+                        payload = {"tool_name": rule["samples"][0], "tool_input": {}}
+                    else:
+                        continue  # path and host rules are for the OS sandbox
+                    with self.subTest(remote=url, rule=rule.get("match") or rule["tool"]):
+                        self.assertEqual(run_hook(HOOK, dict(payload, cwd=str(repo))), action)
