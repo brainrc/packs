@@ -1,0 +1,9 @@
+#:schema https://raw.githubusercontent.com/brainrc/brainrc/main/docs/schemas/pack.toml.schema.json
+# brainrc/pstack, an official pack: pstack's agent workflows, synced from cursor/plugins. See README.md.
+name = "pstack"
+prefix = "brainrc-pstack-"
+id = "brainrc/pstack"
+description = "pstack agent workflows, principles, and verification skills"
+requires_api = "^1"  # pack API 1, which core content releases never move
+max_always_tokens = 3305  # rules and descriptions every session loads; matches README.md
+test = "tests"  # tests that `brainrc validate --pack` runs
