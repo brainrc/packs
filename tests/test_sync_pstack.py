@@ -87,3 +87,5 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn('changelog.d/sync-pstack-{version}.md', text)
         self.assertNotIn('changelog.d/{branch}.md', text)
         self.assertIn("gh\", \"pr\", \"list\"", text)
+        self.assertIn("remote_sha = remote.stdout.strip().split()[0]", text)
+        self.assertIn('--force-with-lease={branch}:{remote_sha}', text)
