@@ -95,6 +95,8 @@ def fetch_bytes(url: str) -> bytes:
 def extract_tar(tar: tarfile.TarFile, dest: Path) -> None:
     dest = dest.resolve()
     for member in tar.getmembers():
+        if member.issym() or member.islnk():
+            raise Error(f"refusing tar link {member.name}")
         target = (dest / member.name).resolve()
         if dest not in target.parents and target != dest:
             raise Error(f"refusing tar path {member.name}")

@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - name: Sync upstream pstack
         id: sync
         run: |
@@ -39,8 +39,9 @@ jobs:
           lock = tomllib.loads(Path("pstack/upstream.lock").read_text())
           version, commit = lock["version"], lock["commit"]
           branch = f"sync/pstack-{version}"
+          fragment = Path(f"changelog.d/sync-pstack-{version}.md")
           Path("changelog.d").mkdir(exist_ok=True)
-          Path(f"changelog.d/{branch}.md").write_text(
+          fragment.write_text(
               "---\nbump: patch\n---\n"
               f"- pstack: sync upstream cursor/plugins pstack {version} ({commit}).\n"
           )
@@ -49,21 +50,36 @@ jobs:
               "git", "config", "user.email",
               "41898282+github-actions[bot]@users.noreply.github.com",
           ])
-          subprocess.check_call(["git", "checkout", "-b", branch])
+          subprocess.check_call(["git", "checkout", "-B", branch])
           subprocess.check_call(["git", "add", "pstack", "changelog.d"])
-          subprocess.check_call(["git", "commit", "-m", f"chore(pstack): sync upstream {version}"])
-          subprocess.check_call(["git", "push", "-u", "origin", branch])
-          body = (
-              "## Why\n"
-              f"Upstream pstack moved to {version} ({commit}).\n\n"
-              "## What changed\n"
-              "- `scripts/sync_pstack.py --update` refreshed `pstack/` from the new pin.\n\n"
-              "## Verification\n"
-              "- Sync ran on this workflow. Review the generated diff before merge.\n"
+          if subprocess.call(["git", "diff", "--cached", "--quiet"]) != 0:
+              subprocess.check_call(["git", "commit", "-m", f"chore(pstack): sync upstream {version}"])
+          remote = subprocess.run(
+              ["git", "ls-remote", "--heads", "origin", branch],
+              check=True, capture_output=True, text=True,
           )
-          subprocess.check_call([
-              "gh", "pr", "create", "--base", "main", "--head", branch,
-              "--title", f"chore(pstack): sync upstream {version}",
-              "--body", body,
-          ])
+          if remote.stdout.strip():
+              subprocess.check_call(["git", "push", "--force-with-lease", "origin", branch])
+          else:
+              subprocess.check_call(["git", "push", "-u", "origin", branch])
+          existing = subprocess.run(
+              ["gh", "pr", "list", "--head", branch, "--state", "open", "--json", "number"],
+              check=True, capture_output=True, text=True,
+          )
+          if existing.stdout.strip() not in {"", "[]"}:
+              print(f"open PR already exists for {branch}")
+          else:
+              body = (
+                  "## Why\n"
+                  f"Upstream pstack moved to {version} ({commit}).\n\n"
+                  "## What changed\n"
+                  "- `scripts/sync_pstack.py --update` refreshed `pstack/` from the new pin.\n\n"
+                  "## Verification\n"
+                  "- Sync ran on this workflow. Review the generated diff before merge.\n"
+              )
+              subprocess.check_call([
+                  "gh", "pr", "create", "--base", "main", "--head", branch,
+                  "--title", f"chore(pstack): sync upstream {version}",
+                  "--body", body,
+              ])
           PY
