@@ -1,0 +1,69 @@
+# Weekly sync of upstream cursor/plugins pstack/ into this repo's pstack pack.
+# Opens a pull request when the pin moves. Never pushes to main.
+name: sync-pstack
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+      - name: Sync upstream pstack
+        id: sync
+        run: |
+          python3 scripts/sync_pstack.py --update
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "upstream pstack is unchanged"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open a pull request
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          import tomllib
+          from pathlib import Path
+
+          lock = tomllib.loads(Path("pstack/upstream.lock").read_text())
+          version, commit = lock["version"], lock["commit"]
+          branch = f"sync/pstack-{version}"
+          Path("changelog.d").mkdir(exist_ok=True)
+          Path(f"changelog.d/{branch}.md").write_text(
+              "---\nbump: patch\n---\n"
+              f"- pstack: sync upstream cursor/plugins pstack {version} ({commit}).\n"
+          )
+          subprocess.check_call(["git", "config", "user.name", "github-actions[bot]"])
+          subprocess.check_call([
+              "git", "config", "user.email",
+              "41898282+github-actions[bot]@users.noreply.github.com",
+          ])
+          subprocess.check_call(["git", "checkout", "-b", branch])
+          subprocess.check_call(["git", "add", "pstack", "changelog.d"])
+          subprocess.check_call(["git", "commit", "-m", f"chore(pstack): sync upstream {version}"])
+          subprocess.check_call(["git", "push", "-u", "origin", branch])
+          body = (
+              "## Why\n"
+              f"Upstream pstack moved to {version} ({commit}).\n\n"
+              "## What changed\n"
+              "- `scripts/sync_pstack.py --update` refreshed `pstack/` from the new pin.\n\n"
+              "## Verification\n"
+              "- Sync ran on this workflow. Review the generated diff before merge.\n"
+          )
+          subprocess.check_call([
+              "gh", "pr", "create", "--base", "main", "--head", branch,
+              "--title", f"chore(pstack): sync upstream {version}",
+              "--body", body,
+          ])
+          PY
